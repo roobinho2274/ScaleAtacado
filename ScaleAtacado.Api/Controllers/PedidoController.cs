@@ -132,6 +132,16 @@ public class OrderController : ControllerBase
         return result.Success ? Ok(result) : BadRequest(result);
     }
 
+    [HttpPatch("{id:guid}/extra-charge")]
+    [Authorize(Policy = "AdminOnly")]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> UpdateExtraCharge(Guid id, [FromBody] UpdateExtraChargeDto dto)
+    {
+        var result = await _service.UpdateExtraChargeAsync(id, dto, User.GetCompanyId(), User.GetUserId(), User.GetFullName());
+        return result.Success ? Ok(result) : BadRequest(result);
+    }
+
     [HttpPatch("{id:guid}/items")]
     [Authorize(Policy = "AdminOnly")]
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status200OK)]

@@ -108,7 +108,9 @@ public class PrintJobController : ControllerBase
             FixedFeeAmount:     order.FixedFeeAmount,
             CashReceived:       order.CashReceived,
             CustomerAddress:    order.Customer.Address,
-            CustomerPhone:      order.Customer.Phone
+            CustomerPhone:      order.Customer.Phone,
+            ExtraChargeAmount:      order.ExtraChargeAmount,
+            ExtraChargeDescription: order.ExtraChargeDescription
         );
 
         return Ok(ApiResponse<OrderResponseDto>.Ok(dto));

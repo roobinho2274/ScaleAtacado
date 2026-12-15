@@ -24,6 +24,8 @@ public class Order
     public int? LastPrintedVersion { get; set; }
     public string? Notes { get; set; }
     public decimal? CashReceived { get; set; }
+    public decimal ExtraChargeAmount { get; set; } = 0;
+    public string? ExtraChargeDescription { get; set; }
 
     public virtual Customer Customer { get; set; } = null!;
     public virtual ICollection<OrderPaymentMethod> PaymentMethods { get; set; } = new List<OrderPaymentMethod>();

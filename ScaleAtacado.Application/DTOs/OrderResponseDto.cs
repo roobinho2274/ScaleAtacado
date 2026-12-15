@@ -30,5 +30,7 @@ public record OrderResponseDto(
     decimal FixedFeeAmount    = 0,
     decimal? CashReceived     = null,
     string? CustomerAddress   = null,
-    string? CustomerPhone     = null
+    string? CustomerPhone     = null,
+    decimal ExtraChargeAmount = 0,
+    string? ExtraChargeDescription = null
 );

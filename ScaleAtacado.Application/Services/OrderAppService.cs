@@ -75,14 +75,18 @@ public class OrderAppService
             });
         }
 
+        var extraChargeError = ValidateExtraCharge(dto.ExtraChargeAmount, dto.ExtraChargeDescription);
+        if (extraChargeError != null)
+            return ApiResponse<OrderResponseDto>.Fail(extraChargeError);
+
         var subtotal = items.Sum(i => i.TotalPrice);
         var surchargePercentage = paymentMethods.Count == 1
             ? paymentMethods[0].SurchargePercentage
             : 0m;
-        var surcharge = subtotal * (surchargePercentage / 100);
         var discount = Math.Max(0m, dto.DiscountAmount);
         var fixedFee = dto.IsInstallment && paymentMethods.Count == 1 ? paymentMethods[0].FixedFee : 0m;
-        var totalFinal = subtotal + surcharge - discount + fixedFee;
+        var extraCharge = dto.ExtraChargeAmount;
+        var totalFinal = CalculateTotal(subtotal, surchargePercentage, discount, fixedFee, extraCharge);
 
         if (dto.Payments.Count > 1)
         {
@@ -112,7 +116,9 @@ public class OrderAppService
             IsLocked = false,
             FixedFeeAmount = fixedFee,
             Notes = string.IsNullOrWhiteSpace(dto.Notes) ? null : dto.Notes.Trim(),
-            CashReceived = dto.CashReceived > 0 ? dto.CashReceived : null
+            CashReceived = dto.CashReceived > 0 ? dto.CashReceived : null,
+            ExtraChargeAmount = extraCharge,
+            ExtraChargeDescription = extraCharge > 0 ? dto.ExtraChargeDescription!.Trim() : null
         };
 
         foreach (var item in items)
@@ -372,10 +378,10 @@ public class OrderAppService
             newMethods.Add(pm);
         }
 
-        var surcharge = order.AmountTotal * (
-            (newMethods.Count == 1 ? newMethods[0].SurchargePercentage : 0m) / 100m);
+        var newSurchargePercentage = newMethods.Count == 1 ? newMethods[0].SurchargePercentage : 0m;
         var newFixedFee = dto.IsInstallment && newMethods.Count == 1 ? newMethods[0].FixedFee : 0m;
-        var newTotal = order.AmountTotal + surcharge - order.DiscountAmount + newFixedFee;
+        var newTotal = CalculateTotal(order.AmountTotal, newSurchargePercentage, order.DiscountAmount,
+            newFixedFee, order.ExtraChargeAmount);
 
         if (dto.Payments.Count > 1)
         {
@@ -393,7 +399,7 @@ public class OrderAppService
         var newNames = string.Join(" + ", newMethods.Select(m => m.Name));
 
         order.IsInstallment = dto.IsInstallment;
-        order.SurchargePercentage = newMethods.Count == 1 ? newMethods[0].SurchargePercentage : 0m;
+        order.SurchargePercentage = newSurchargePercentage;
         order.FixedFeeAmount = newFixedFee;
         order.AmountWithSurchargeTotal = newTotal;
 
@@ -431,9 +437,9 @@ public class OrderAppService
 
         var previousDiscount = order.DiscountAmount;
         var discount = Math.Max(0m, discountAmount);
-        var surcharge = order.AmountTotal * (order.SurchargePercentage / 100);
         order.DiscountAmount = discount;
-        order.AmountWithSurchargeTotal = order.AmountTotal + surcharge - discount;
+        order.AmountWithSurchargeTotal = CalculateTotal(order.AmountTotal, order.SurchargePercentage,
+            discount, order.FixedFeeAmount, order.ExtraChargeAmount);
 
         await _orderRepository.UpdateAsync(order);
         await _orderRepository.SaveChangesAsync();
@@ -483,8 +489,8 @@ public class OrderAppService
         }
 
         var subtotal  = newItems.Sum(i => i.TotalPrice);
-        var surcharge = subtotal * (order.SurchargePercentage / 100m);
-        var newTotal  = subtotal + surcharge - order.DiscountAmount;
+        var newTotal  = CalculateTotal(subtotal, order.SurchargePercentage, order.DiscountAmount,
+            order.FixedFeeAmount, order.ExtraChargeAmount);
 
         order.AmountTotal = subtotal;
         order.AmountWithSurchargeTotal = newTotal;
@@ -508,6 +514,45 @@ public class OrderAppService
         return ApiResponse.Ok();
     }
 
+    public async Task<ApiResponse> UpdateExtraChargeAsync(
+        Guid id, UpdateExtraChargeDto dto, Guid companyId, Guid userId, string userName)
+    {
+        var error = ValidateExtraCharge(dto.Amount, dto.Description);
+        if (error != null)
+            return ApiResponse.Fail(error);
+
+        var order = await _orderRepository.GetByIdAsync(id, companyId);
+        if (order == null)
+            return ApiResponse.Fail("Pedido não encontrado.");
+
+        var previous = FormatExtraCharge(order.ExtraChargeAmount, order.ExtraChargeDescription);
+
+        order.ExtraChargeAmount = dto.Amount;
+        order.ExtraChargeDescription = dto.Amount > 0 ? dto.Description!.Trim() : null;
+        order.AmountWithSurchargeTotal = CalculateTotal(order.AmountTotal, order.SurchargePercentage,
+            order.DiscountAmount, order.FixedFeeAmount, order.ExtraChargeAmount);
+
+        if (order.PaymentMethods.Count == 1)
+            order.PaymentMethods.First().Amount = order.AmountWithSurchargeTotal;
+
+        await _orderRepository.UpdateAsync(order);
+        await _orderRepository.SaveChangesAsync();
+
+        var current = FormatExtraCharge(order.ExtraChargeAmount, order.ExtraChargeDescription);
+        await _auditLog.RecordAsync(
+            companyId, userId,
+            operation: "AlterarAcrescimo",
+            entityName: "Pedido",
+            entityId: order.Id.ToString(),
+            userName: userName,
+            previousValue: previous,
+            newValue: current,
+            description: $"Pedido #{order.OrderNumber}: acréscimo {previous} → {current}"
+        );
+
+        return ApiResponse.Ok();
+    }
+
     public async Task<ApiResponse> UpdateNotesAsync(Guid id, string? notes, Guid companyId)
     {
         var order = await _orderRepository.GetByIdAsync(id, companyId);
@@ -520,6 +565,26 @@ public class OrderAppService
 
         return ApiResponse.Ok();
     }
+
+    private const int ExtraChargeDescriptionMaxLength = 100;
+
+    private static decimal CalculateTotal(
+        decimal subtotal, decimal surchargePercentage, decimal discount, decimal fixedFee, decimal extraCharge)
+        => subtotal + subtotal * (surchargePercentage / 100m) - discount + fixedFee + extraCharge;
+
+    private static string? ValidateExtraCharge(decimal amount, string? description)
+    {
+        if (amount < 0)
+            return "O valor do acréscimo não pode ser negativo.";
+        if (amount > 0 && string.IsNullOrWhiteSpace(description))
+            return "Informe a descrição do acréscimo.";
+        if (description?.Trim().Length > ExtraChargeDescriptionMaxLength)
+            return $"A descrição do acréscimo deve ter no máximo {ExtraChargeDescriptionMaxLength} caracteres.";
+        return null;
+    }
+
+    private static string FormatExtraCharge(decimal amount, string? description)
+        => amount > 0 ? $"{description} R$ {amount:N2}" : "nenhum";
 
     internal static string OrderStatusLabel(OrderStatus s) => s switch
     {
@@ -559,6 +624,8 @@ public class OrderAppService
         LastPrintedVersion:  o.LastPrintedVersion,
         Notes:               o.Notes,
         FixedFeeAmount:      o.FixedFeeAmount,
-        CashReceived:        o.CashReceived
+        CashReceived:        o.CashReceived,
+        ExtraChargeAmount:      o.ExtraChargeAmount,
+        ExtraChargeDescription: o.ExtraChargeDescription
     );
 }

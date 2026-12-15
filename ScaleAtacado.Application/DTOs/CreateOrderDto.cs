@@ -7,5 +7,7 @@ public record CreateOrderDto(
     List<CreateOrderItemDto> Items,
     decimal DiscountAmount = 0m,
     string? Notes = null,
-    decimal? CashReceived = null
+    decimal? CashReceived = null,
+    decimal ExtraChargeAmount = 0m,
+    string? ExtraChargeDescription = null
 );

@@ -159,6 +159,13 @@
                         <MudText Typo="Typo.body2" Color="Color.Warning">+ R$ @_orderDetail.FixedFeeAmount.ToString("N2")</MudText>
                     </MudItem>
                 }
+                @if (_orderDetail.ExtraChargeAmount > 0)
+                {
+                    <MudItem xs="6" sm="3">
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">@_orderDetail.ExtraChargeDescription</MudText>
+                        <MudText Typo="Typo.body2" Color="Color.Warning">+ R$ @_orderDetail.ExtraChargeAmount.ToString("N2")</MudText>
+                    </MudItem>
+                }
                 <MudItem xs="6" sm="3">
                     <MudText Typo="Typo.caption" Color="Color.Secondary">Total Final</MudText>
                     <MudText Typo="Typo.body2" Color="Color.Primary"><b>R$ @_orderDetail.AmountWithSurchargeTotal.ToString("N2")</b></MudText>
@@ -255,6 +262,29 @@
                                 <MudButton Variant="Variant.Outlined" Color="Color.Warning" FullWidth="true"
                                     OnClick="SaveDiscountAsync" Disabled="_saving">
                                     Aplicar Desconto
+                                </MudButton>
+                            </MudItem>
+                        </MudGrid>
+                    </MudPaper>
+
+                    <!-- Acréscimo -->
+                    <MudPaper Class="pa-3 mb-3" Elevation="0" Style="border:1px solid var(--mud-palette-divider)">
+                        <MudGrid>
+                            <MudItem xs="12" sm="5">
+                                <MudTextField @bind-Value="_editExtraDescription" Label="Acréscimo (descrição)"
+                                    Variant="Variant.Outlined" MaxLength="100"
+                                    Placeholder="Ex.: Frete"
+                                    HelperText="Texto que aparece no recibo" />
+                            </MudItem>
+                            <MudItem xs="12" sm="3">
+                                <MudNumericField @bind-Value="_editExtraAmount" Label="Valor (R$)"
+                                    Variant="Variant.Outlined" Min="0m" Format="N2"
+                                    HelperText="Zero remove o acréscimo" />
+                            </MudItem>
+                            <MudItem xs="12" sm="4" Class="d-flex align-end">
+                                <MudButton Variant="Variant.Outlined" Color="Color.Warning" FullWidth="true"
+                                    OnClick="SaveExtraChargeAsync" Disabled="_saving">
+                                    Aplicar Acréscimo
                                 </MudButton>
                             </MudItem>
                         </MudGrid>
@@ -527,6 +557,8 @@
     private OrderStatus _editOrderStatus;
     private FinancialStatus _editFinancial;
     private decimal _editDiscount;
+    private decimal _editExtraAmount;
+    private string? _editExtraDescription;
     private bool _editIsInstallment;
     private IReadOnlyCollection<Guid> _editPaymentMethodIds = Array.Empty<Guid>();
     private Guid _editPaymentMethodId;
@@ -588,6 +620,8 @@
             _editOrderStatus   = _orderDetail!.OrderStatus;
             _editFinancial     = _orderDetail.FinancialStatus;
             _editDiscount      = _orderDetail.DiscountAmount;
+            _editExtraAmount      = _orderDetail.ExtraChargeAmount;
+            _editExtraDescription = _orderDetail.ExtraChargeDescription;
             _editIsInstallment = _orderDetail.IsInstallment;
             if (_orderDetail.IsInstallment && _orderDetail.PaymentMethods.Count > 0)
                 _editPaymentMethodId = _orderDetail.PaymentMethods[0].PaymentMethodId;
@@ -703,6 +737,33 @@
             await _table!.ReloadServerData();
         }
         else Snackbar.Add(resp?.Error ?? "Erro ao aplicar desconto.", Severity.Error);
+        _saving = false;
+    }
+
+    private async Task SaveExtraChargeAsync()
+    {
+        if (_orderDetail == null) return;
+        if (_editExtraAmount > 0 && string.IsNullOrWhiteSpace(_editExtraDescription))
+        {
+            Snackbar.Add("Informe a descrição do acréscimo.", Severity.Warning);
+            return;
+        }
+        _saving = true;
+        var resp = await OrderService.UpdateExtraChargeAsync(_orderDetail.Id, _editExtraAmount, _editExtraDescription);
+        if (resp?.Success == true)
+        {
+            Snackbar.Add(_editExtraAmount > 0 ? "Acréscimo aplicado!" : "Acréscimo removido!", Severity.Success);
+            var updated = await OrderService.GetByIdAsync(_orderDetail.Id);
+            if (updated?.Success == true)
+            {
+                _orderDetail = updated.Data;
+                _editExtraAmount      = _orderDetail!.ExtraChargeAmount;
+                _editExtraDescription = _orderDetail.ExtraChargeDescription;
+                _editPmAmounts = _orderDetail.PaymentMethods.ToDictionary(p => p.PaymentMethodId, p => p.Amount);
+            }
+            await _table!.ReloadServerData();
+        }
+        else Snackbar.Add(resp?.Error ?? "Erro ao aplicar acréscimo.", Severity.Error);
         _saving = false;
     }
 
@@ -888,7 +949,7 @@
         }
 
         var subtotalRec   = Math.Round(o.AmountTotal * surchargeRate, 2);
-        var totalFinalRec = Math.Max(0m, subtotalRec - o.DiscountAmount + o.FixedFeeAmount);
+        var totalFinalRec = Math.Max(0m, subtotalRec - o.DiscountAmount + o.FixedFeeAmount + o.ExtraChargeAmount);
 
         var companyName    = H(_company?.Name ?? "ScaleAtacado");
         var companyCnpj    = H(_company?.CNPJ ?? "");
@@ -956,6 +1017,9 @@
                 : "") +
             (o.FixedFeeAmount > 0
                 ? $"<tr><td style='color:#555;font-size:10px'>Taxa Operacional</td><td style='color:#555;font-size:10px'>+ R$&nbsp;{o.FixedFeeAmount.ToString("N2", c)}</td></tr>"
+                : "") +
+            (o.ExtraChargeAmount > 0
+                ? $"<tr><td style='color:#555'>{H(o.ExtraChargeDescription)}</td><td style='color:#555'>+ R$&nbsp;{o.ExtraChargeAmount.ToString("N2", c)}</td></tr>"
                 : "") +
             $"<tr><td class='tot'>TOTAL</td><td class='tot'>R$&nbsp;{totalFinalRec.ToString("N2", c)}</td></tr>" +
             (o.CashReceived > 0

@@ -346,6 +346,10 @@ namespace ScaleAtacado.Infrastructure.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<decimal?>("CashReceived")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
                     b.Property<Guid>("CompanyId")
                         .HasColumnType("uuid");
 
@@ -353,17 +357,27 @@ namespace ScaleAtacado.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("ClienteId");
 
-                    b.Property<int>("OrderStatus")
-                        .HasColumnType("integer");
-
                     b.Property<decimal>("DiscountAmount")
                         .ValueGeneratedOnAdd()
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
                         .HasDefaultValue(0m);
 
+                    b.Property<decimal>("ExtraChargeAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasDefaultValue(0m);
+
+                    b.Property<string>("ExtraChargeDescription")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<int>("FinancialStatus")
                         .HasColumnType("integer");
+
+                    b.Property<decimal>("FixedFeeAmount")
+                        .HasColumnType("numeric");
 
                     b.Property<bool>("IsInstallment")
                         .HasColumnType("boolean");
@@ -374,10 +388,19 @@ namespace ScaleAtacado.Infrastructure.Migrations
                     b.Property<bool>("IsOutstanding")
                         .HasColumnType("boolean");
 
+                    b.Property<int?>("LastPrintedVersion")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("text");
+
                     b.Property<DateTime>("OrderDate")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<int>("OrderNumber")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("OrderStatus")
                         .HasColumnType("integer");
 
                     b.Property<decimal>("SurchargePercentage")
@@ -390,22 +413,7 @@ namespace ScaleAtacado.Infrastructure.Migrations
                         .HasColumnType("uuid");
 
                     b.Property<int>("Version")
-                        .HasDefaultValue(1)
                         .HasColumnType("integer");
-
-                    b.Property<decimal>("FixedFeeAmount")
-                        .HasDefaultValue(0m)
-                        .HasColumnType("numeric");
-
-                    b.Property<int?>("LastPrintedVersion")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("Notes")
-                        .HasColumnType("text");
-
-                    b.Property<decimal?>("CashReceived")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("numeric(18,2)");
 
                     b.HasKey("Id");
 
@@ -439,8 +447,7 @@ namespace ScaleAtacado.Infrastructure.Migrations
                         .HasColumnType("character varying(200)");
 
                     b.Property<decimal>("Quantity")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("numeric(18,2)");
+                        .HasColumnType("numeric");
 
                     b.Property<decimal>("TotalPrice")
                         .HasPrecision(18, 2)
@@ -491,8 +498,14 @@ namespace ScaleAtacado.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("AcceptsChange")
+                        .HasColumnType("boolean");
+
                     b.Property<Guid>("CompanyId")
                         .HasColumnType("uuid");
+
+                    b.Property<decimal>("FixedFee")
+                        .HasColumnType("numeric");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
@@ -509,14 +522,6 @@ namespace ScaleAtacado.Infrastructure.Migrations
                         .HasPrecision(5, 2)
                         .HasColumnType("numeric(5,2)");
 
-                    b.Property<decimal>("FixedFee")
-                        .HasDefaultValue(0m)
-                        .HasColumnType("numeric");
-
-                    b.Property<bool>("AcceptsChange")
-                        .HasDefaultValue(false)
-                        .HasColumnType("boolean");
-
                     b.HasKey("Id");
 
                     b.HasIndex("CompanyId", "Name")
@@ -531,6 +536,9 @@ namespace ScaleAtacado.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<int>("Copies")
+                        .HasColumnType("integer");
+
                     b.Property<string>("ErrorMessage")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
@@ -544,18 +552,13 @@ namespace ScaleAtacado.Infrastructure.Migrations
                     b.Property<Guid>("OrderId")
                         .HasColumnType("uuid");
 
+                    b.Property<int>("OrderVersion")
+                        .HasColumnType("integer");
+
                     b.Property<int>("Status")
                         .HasColumnType("integer");
 
                     b.Property<int>("TryCount")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("Copies")
-                        .HasDefaultValue(1)
-                        .HasColumnType("integer");
-
-                    b.Property<int>("OrderVersion")
-                        .HasDefaultValue(1)
                         .HasColumnType("integer");
 
                     b.HasKey("Id");

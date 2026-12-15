@@ -252,6 +252,17 @@
                     Disabled="_finalizing" />
             </div>
 
+            <div class="d-flex align-center gap-2 mb-2">
+                <MudTextField @bind-Value="_extraChargeDescription" Label="Acréscimo (descrição)"
+                    Placeholder="Ex.: Frete" MaxLength="100"
+                    Variant="Variant.Outlined" Margin="Margin.Dense"
+                    Style="flex:1" Disabled="_finalizing" />
+                <MudNumericField @bind-Value="_extraChargeAmount" Label="Valor (R$)" Min="0m" Format="N2"
+                    Variant="Variant.Outlined" Margin="Margin.Dense"
+                    Style="width:120px" Placeholder="0,00"
+                    Disabled="_finalizing" />
+            </div>
+
             <MudDivider Class="my-2" />
             <div class="d-flex justify-space-between mb-4">
                 <MudText Typo="Typo.h6"><b>Total:</b></MudText>
@@ -424,6 +435,8 @@
     private decimal _quantity = 1m;
     private decimal _discount = 0m;
     private decimal _cashReceived = 0m;
+    private decimal _extraChargeAmount = 0m;
+    private string? _extraChargeDescription;
     private bool _finalizing;
     private bool _isAdmin;
 
@@ -482,7 +495,7 @@
 
     private decimal _subtotal => _items.Sum(i => i.TotalPrice);
     private decimal _totalWithSurcharge => _subtotal * (1 + _effectiveSurcharge / 100m);
-    private decimal _finalTotal => Math.Max(0m, _totalWithSurcharge - _discount);
+    private decimal _finalTotal => Math.Max(0m, _totalWithSurcharge - _discount + _extraChargeAmount);
     private bool _showCashField =>
         !_isInstallment && _selectedPMs.Count == 1 && _selectedPMs.First().AcceptsChange;
 
@@ -589,11 +602,19 @@
         _quantity = 1m;
         _discount = 0m;
         _cashReceived = 0m;
+        _extraChargeAmount = 0m;
+        _extraChargeDescription = null;
     }
 
     private async Task FinalizeOrderAsync()
     {
         if (_selectedCustomer == null || !_hasPaymentSelected || _items.Count == 0) return;
+
+        if (_extraChargeAmount > 0 && string.IsNullOrWhiteSpace(_extraChargeDescription))
+        {
+            Snackbar.Add("Informe a descrição do acréscimo.", Severity.Warning);
+            return;
+        }
 
         _finalizing = true;
 
@@ -624,7 +645,9 @@
             payments,
             _items.Select(i => new CreateOrderItemDto(i.ProductId, i.Quantity)).ToList(),
             _discount,
-            CashReceived: _showCashField && _cashReceived > 0 ? _cashReceived : null
+            CashReceived: _showCashField && _cashReceived > 0 ? _cashReceived : null,
+            ExtraChargeAmount: _extraChargeAmount,
+            ExtraChargeDescription: _extraChargeAmount > 0 ? _extraChargeDescription : null
         );
 
         var resp = await OrderService.CreateAsync(dto);

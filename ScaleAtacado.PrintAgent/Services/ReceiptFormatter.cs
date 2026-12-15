@@ -74,6 +74,9 @@ public class ReceiptFormatter
         if (order.FixedFeeAmount > 0)
             lines.Add(PadBetween("Taxa Operacional:", $"+ R$ {order.FixedFeeAmount:N2}"));
 
+        if (order.ExtraChargeAmount > 0)
+            lines.Add(PadBetween($"{order.ExtraChargeDescription}:", $"+ R$ {order.ExtraChargeAmount:N2}"));
+
         lines.Add(PadBetween("TOTAL:", $"R$ {order.AmountWithSurchargeTotal:N2}"));
 
         if (order.CashReceived > 0)

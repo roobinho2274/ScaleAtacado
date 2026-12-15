@@ -19,6 +19,7 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(o => o.CashReceived).HasPrecision(18, 2);
         builder.Property(o => o.ExtraChargeAmount).HasPrecision(18, 2).HasDefaultValue(0m);
         builder.Property(o => o.ExtraChargeDescription).HasMaxLength(100);
+        builder.Property(o => o.DiscountDescription).HasMaxLength(100);
         builder.Property(o => o.CustomerId).HasColumnName("ClienteId");
 
         builder.HasOne(o => o.Customer)

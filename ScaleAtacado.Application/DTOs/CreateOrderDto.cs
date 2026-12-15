@@ -9,5 +9,6 @@ public record CreateOrderDto(
     string? Notes = null,
     decimal? CashReceived = null,
     decimal ExtraChargeAmount = 0m,
-    string? ExtraChargeDescription = null
+    string? ExtraChargeDescription = null,
+    string? DiscountDescription = null
 );

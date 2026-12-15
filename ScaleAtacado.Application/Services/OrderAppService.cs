@@ -75,9 +75,10 @@ public class OrderAppService
             });
         }
 
-        var extraChargeError = ValidateExtraCharge(dto.ExtraChargeAmount, dto.ExtraChargeDescription);
-        if (extraChargeError != null)
-            return ApiResponse<OrderResponseDto>.Fail(extraChargeError);
+        var adjustmentsError = ValidateExtraCharge(dto.ExtraChargeAmount, dto.ExtraChargeDescription)
+            ?? ValidateDiscountDescription(dto.DiscountDescription);
+        if (adjustmentsError != null)
+            return ApiResponse<OrderResponseDto>.Fail(adjustmentsError);
 
         var subtotal = items.Sum(i => i.TotalPrice);
         var surchargePercentage = paymentMethods.Count == 1
@@ -110,6 +111,7 @@ public class OrderAppService
             OrderDate = DateTime.UtcNow,
             AmountTotal = subtotal,
             DiscountAmount = discount,
+            DiscountDescription = NormalizeDiscountDescription(discount, dto.DiscountDescription),
             AmountWithSurchargeTotal = totalFinal,
             OrderStatus = OrderStatus.Pending,
             FinancialStatus = FinancialStatus.Open,
@@ -429,15 +431,21 @@ public class OrderAppService
     }
 
     public async Task<ApiResponse> UpdateDiscountAsync(
-        Guid id, decimal discountAmount, Guid companyId, Guid userId, string userName)
+        Guid id, decimal discountAmount, string? discountDescription, Guid companyId, Guid userId, string userName)
     {
+        var descriptionError = ValidateDiscountDescription(discountDescription);
+        if (descriptionError != null)
+            return ApiResponse.Fail(descriptionError);
+
         var order = await _orderRepository.GetByIdAsync(id, companyId);
         if (order == null)
             return ApiResponse.Fail("Pedido não encontrado.");
 
         var previousDiscount = order.DiscountAmount;
+        var previousLabel = DiscountLabel(order.DiscountDescription);
         var discount = Math.Max(0m, discountAmount);
         order.DiscountAmount = discount;
+        order.DiscountDescription = NormalizeDiscountDescription(discount, discountDescription);
         order.AmountWithSurchargeTotal = CalculateTotal(order.AmountTotal, order.SurchargePercentage,
             discount, order.FixedFeeAmount, order.ExtraChargeAmount);
 
@@ -450,9 +458,9 @@ public class OrderAppService
             entityName: "Pedido",
             entityId: order.Id.ToString(),
             userName: userName,
-            previousValue: $"R$ {previousDiscount:N2}",
-            newValue: $"R$ {discount:N2}",
-            description: $"Pedido #{order.OrderNumber}: desconto R$ {previousDiscount:N2} → R$ {discount:N2}"
+            previousValue: $"{previousLabel} R$ {previousDiscount:N2}",
+            newValue: $"{DiscountLabel(order.DiscountDescription)} R$ {discount:N2}",
+            description: $"Pedido #{order.OrderNumber}: desconto {previousLabel} R$ {previousDiscount:N2} → {DiscountLabel(order.DiscountDescription)} R$ {discount:N2}"
         );
 
         return ApiResponse.Ok();
@@ -567,6 +575,18 @@ public class OrderAppService
     }
 
     private const int ExtraChargeDescriptionMaxLength = 100;
+    private const int DiscountDescriptionMaxLength = 100;
+
+    private static string? ValidateDiscountDescription(string? description)
+        => description?.Trim().Length > DiscountDescriptionMaxLength
+            ? $"A descrição do desconto deve ter no máximo {DiscountDescriptionMaxLength} caracteres."
+            : null;
+
+    private static string? NormalizeDiscountDescription(decimal discount, string? description)
+        => discount > 0 && !string.IsNullOrWhiteSpace(description) ? description.Trim() : null;
+
+    private static string DiscountLabel(string? description)
+        => string.IsNullOrWhiteSpace(description) ? "Desconto" : description;
 
     private static decimal CalculateTotal(
         decimal subtotal, decimal surchargePercentage, decimal discount, decimal fixedFee, decimal extraCharge)
@@ -626,6 +646,7 @@ public class OrderAppService
         FixedFeeAmount:      o.FixedFeeAmount,
         CashReceived:        o.CashReceived,
         ExtraChargeAmount:      o.ExtraChargeAmount,
-        ExtraChargeDescription: o.ExtraChargeDescription
+        ExtraChargeDescription: o.ExtraChargeDescription,
+        DiscountDescription:    o.DiscountDescription
     );
 }

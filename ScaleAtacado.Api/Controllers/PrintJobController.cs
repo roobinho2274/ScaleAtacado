@@ -110,7 +110,8 @@ public class PrintJobController : ControllerBase
             CustomerAddress:    order.Customer.Address,
             CustomerPhone:      order.Customer.Phone,
             ExtraChargeAmount:      order.ExtraChargeAmount,
-            ExtraChargeDescription: order.ExtraChargeDescription
+            ExtraChargeDescription: order.ExtraChargeDescription,
+            DiscountDescription:    order.DiscountDescription
         );
 
         return Ok(ApiResponse<OrderResponseDto>.Ok(dto));

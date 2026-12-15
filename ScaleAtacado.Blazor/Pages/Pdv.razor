@@ -244,9 +244,12 @@
                 </div>
             }
 
-            <div class="d-flex align-center justify-space-between mb-2">
-                <MudText Typo="Typo.body2">Desconto:</MudText>
-                <MudNumericField @bind-Value="_discount" Min="0m" Format="N2"
+            <div class="d-flex align-center gap-2 mb-2">
+                <MudTextField @bind-Value="_discountDescription" Label="Desconto (descrição)"
+                    Placeholder="Ex.: Cliente fidelidade" MaxLength="100"
+                    Variant="Variant.Outlined" Margin="Margin.Dense"
+                    Style="flex:1" Disabled="_finalizing" />
+                <MudNumericField @bind-Value="_discount" Label="Desconto (R$)" Min="0m" Format="N2"
                     Variant="Variant.Outlined" Margin="Margin.Dense"
                     Style="width:120px" Placeholder="0,00"
                     Disabled="_finalizing" />
@@ -257,7 +260,7 @@
                     Placeholder="Ex.: Frete" MaxLength="100"
                     Variant="Variant.Outlined" Margin="Margin.Dense"
                     Style="flex:1" Disabled="_finalizing" />
-                <MudNumericField @bind-Value="_extraChargeAmount" Label="Valor (R$)" Min="0m" Format="N2"
+                <MudNumericField @bind-Value="_extraChargeAmount" Label="Acréscimo (R$)" Min="0m" Format="N2"
                     Variant="Variant.Outlined" Margin="Margin.Dense"
                     Style="width:120px" Placeholder="0,00"
                     Disabled="_finalizing" />
@@ -434,6 +437,7 @@
     private Dictionary<Guid, decimal> _pmAmounts = new();
     private decimal _quantity = 1m;
     private decimal _discount = 0m;
+    private string? _discountDescription;
     private decimal _cashReceived = 0m;
     private decimal _extraChargeAmount = 0m;
     private string? _extraChargeDescription;
@@ -601,6 +605,7 @@
         _isInstallment = false;
         _quantity = 1m;
         _discount = 0m;
+        _discountDescription = null;
         _cashReceived = 0m;
         _extraChargeAmount = 0m;
         _extraChargeDescription = null;
@@ -647,7 +652,8 @@
             _discount,
             CashReceived: _showCashField && _cashReceived > 0 ? _cashReceived : null,
             ExtraChargeAmount: _extraChargeAmount,
-            ExtraChargeDescription: _extraChargeAmount > 0 ? _extraChargeDescription : null
+            ExtraChargeDescription: _extraChargeAmount > 0 ? _extraChargeDescription : null,
+            DiscountDescription: _discount > 0 ? _discountDescription : null
         );
 
         var resp = await OrderService.CreateAsync(dto);

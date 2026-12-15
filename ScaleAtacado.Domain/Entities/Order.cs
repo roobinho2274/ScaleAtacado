@@ -14,6 +14,7 @@ public class Order
     public decimal SurchargePercentage { get; set; }   // snapshot no momento da criação
     public decimal AmountTotal { get; set; } = 0;
     public decimal DiscountAmount { get; set; } = 0;
+    public string? DiscountDescription { get; set; }
     public decimal AmountWithSurchargeTotal { get; set; }
     public OrderStatus OrderStatus { get; set; } = OrderStatus.Pending;
     public FinancialStatus FinancialStatus { get; set; } = FinancialStatus.Open;

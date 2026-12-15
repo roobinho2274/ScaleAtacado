@@ -128,7 +128,7 @@ public class OrderController : ControllerBase
     [ProducesResponseType(typeof(ApiResponse), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> UpdateDiscount(Guid id, [FromBody] UpdateDiscountDto dto)
     {
-        var result = await _service.UpdateDiscountAsync(id, dto.DiscountAmount, User.GetCompanyId(), User.GetUserId(), User.GetFullName());
+        var result = await _service.UpdateDiscountAsync(id, dto.DiscountAmount, dto.DiscountDescription, User.GetCompanyId(), User.GetUserId(), User.GetFullName());
         return result.Success ? Ok(result) : BadRequest(result);
     }
 

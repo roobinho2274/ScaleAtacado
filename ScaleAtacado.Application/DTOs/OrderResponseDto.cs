@@ -32,5 +32,6 @@ public record OrderResponseDto(
     string? CustomerAddress   = null,
     string? CustomerPhone     = null,
     decimal ExtraChargeAmount = 0,
-    string? ExtraChargeDescription = null
+    string? ExtraChargeDescription = null,
+    string? DiscountDescription = null
 );

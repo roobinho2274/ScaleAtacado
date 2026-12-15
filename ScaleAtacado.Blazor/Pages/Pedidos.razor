@@ -148,7 +148,7 @@
                 @if (_orderDetail.DiscountAmount > 0)
                 {
                     <MudItem xs="6" sm="3">
-                        <MudText Typo="Typo.caption" Color="Color.Secondary">Desconto</MudText>
+                        <MudText Typo="Typo.caption" Color="Color.Secondary">@(_orderDetail.DiscountDescription ?? "Desconto")</MudText>
                         <MudText Typo="Typo.body2" Color="Color.Success">− R$ @_orderDetail.DiscountAmount.ToString("N2")</MudText>
                     </MudItem>
                 }
@@ -253,12 +253,18 @@
                     <!-- Desconto -->
                     <MudPaper Class="pa-3 mb-3" Elevation="0" Style="border:1px solid var(--mud-palette-divider)">
                         <MudGrid>
-                            <MudItem xs="12" sm="6">
+                            <MudItem xs="12" sm="5">
+                                <MudTextField @bind-Value="_editDiscountDescription" Label="Desconto (descrição)"
+                                    Variant="Variant.Outlined" MaxLength="100"
+                                    Placeholder="Ex.: Cliente fidelidade"
+                                    HelperText="Vazio mostra &quot;Desconto&quot; no recibo" />
+                            </MudItem>
+                            <MudItem xs="12" sm="3">
                                 <MudNumericField @bind-Value="_editDiscount" Label="Desconto (R$)"
                                     Variant="Variant.Outlined" Min="0m" Format="N2"
-                                    HelperText="Desconto em reais aplicado ao total do pedido" />
+                                    HelperText="Zero remove o desconto" />
                             </MudItem>
-                            <MudItem xs="12" sm="6" Class="d-flex align-end">
+                            <MudItem xs="12" sm="4" Class="d-flex align-end">
                                 <MudButton Variant="Variant.Outlined" Color="Color.Warning" FullWidth="true"
                                     OnClick="SaveDiscountAsync" Disabled="_saving">
                                     Aplicar Desconto
@@ -277,7 +283,7 @@
                                     HelperText="Texto que aparece no recibo" />
                             </MudItem>
                             <MudItem xs="12" sm="3">
-                                <MudNumericField @bind-Value="_editExtraAmount" Label="Valor (R$)"
+                                <MudNumericField @bind-Value="_editExtraAmount" Label="Acréscimo (R$)"
                                     Variant="Variant.Outlined" Min="0m" Format="N2"
                                     HelperText="Zero remove o acréscimo" />
                             </MudItem>
@@ -557,6 +563,7 @@
     private OrderStatus _editOrderStatus;
     private FinancialStatus _editFinancial;
     private decimal _editDiscount;
+    private string? _editDiscountDescription;
     private decimal _editExtraAmount;
     private string? _editExtraDescription;
     private bool _editIsInstallment;
@@ -620,6 +627,7 @@
             _editOrderStatus   = _orderDetail!.OrderStatus;
             _editFinancial     = _orderDetail.FinancialStatus;
             _editDiscount      = _orderDetail.DiscountAmount;
+            _editDiscountDescription = _orderDetail.DiscountDescription;
             _editExtraAmount      = _orderDetail.ExtraChargeAmount;
             _editExtraDescription = _orderDetail.ExtraChargeDescription;
             _editIsInstallment = _orderDetail.IsInstallment;
@@ -723,15 +731,16 @@
     {
         if (_orderDetail == null) return;
         _saving = true;
-        var resp = await OrderService.UpdateDiscountAsync(_orderDetail.Id, _editDiscount);
+        var resp = await OrderService.UpdateDiscountAsync(_orderDetail.Id, _editDiscount, _editDiscountDescription);
         if (resp?.Success == true)
         {
-            Snackbar.Add("Desconto aplicado!", Severity.Success);
+            Snackbar.Add(_editDiscount > 0 ? "Desconto aplicado!" : "Desconto removido!", Severity.Success);
             var updated = await OrderService.GetByIdAsync(_orderDetail.Id);
             if (updated?.Success == true)
             {
                 _orderDetail = updated.Data;
                 _editDiscount = _orderDetail!.DiscountAmount;
+                _editDiscountDescription = _orderDetail.DiscountDescription;
                 StateHasChanged();
             }
             await _table!.ReloadServerData();
@@ -1013,7 +1022,7 @@
             "<table class='totais'><tbody>" +
             $"<tr><td>Subtotal</td><td>R$&nbsp;{subtotalRec.ToString("N2", c)}</td></tr>" +
             (o.DiscountAmount > 0
-                ? $"<tr><td style='color:#777'>Desconto</td><td style='color:#777'>- R$&nbsp;{o.DiscountAmount.ToString("N2", c)}</td></tr>"
+                ? $"<tr><td style='color:#777'>{H(o.DiscountDescription ?? "Desconto")}</td><td style='color:#777'>- R$&nbsp;{o.DiscountAmount.ToString("N2", c)}</td></tr>"
                 : "") +
             (o.FixedFeeAmount > 0
                 ? $"<tr><td style='color:#555;font-size:10px'>Taxa Operacional</td><td style='color:#555;font-size:10px'>+ R$&nbsp;{o.FixedFeeAmount.ToString("N2", c)}</td></tr>"

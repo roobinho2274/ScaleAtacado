@@ -40,8 +40,8 @@ public class OrderService
     public Task<ApiResponse?> UpdatePaymentMethodAsync(Guid id, UpdateOrderPaymentMethodDto dto)
         => _api.PatchAsync($"api/order/{id}/payment", dto);
 
-    public Task<ApiResponse?> UpdateDiscountAsync(Guid id, decimal discountAmount)
-        => _api.PatchAsync($"api/order/{id}/discount", new UpdateDiscountDto(discountAmount));
+    public Task<ApiResponse?> UpdateDiscountAsync(Guid id, decimal discountAmount, string? discountDescription)
+        => _api.PatchAsync($"api/order/{id}/discount", new UpdateDiscountDto(discountAmount, discountDescription));
 
     public Task<ApiResponse?> UpdateExtraChargeAsync(Guid id, decimal amount, string? description)
         => _api.PatchAsync($"api/order/{id}/extra-charge", new UpdateExtraChargeDto(amount, description));

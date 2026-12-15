@@ -363,6 +363,10 @@ namespace ScaleAtacado.Infrastructure.Migrations
                         .HasColumnType("numeric(18,2)")
                         .HasDefaultValue(0m);
 
+                    b.Property<string>("DiscountDescription")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.Property<decimal>("ExtraChargeAmount")
                         .ValueGeneratedOnAdd()
                         .HasPrecision(18, 2)

@@ -69,7 +69,7 @@ public class ReceiptFormatter
         lines.Add(PadBetween("Subtotal:", $"R$ {subtotalDisplay:N2}"));
 
         if (order.DiscountAmount > 0)
-            lines.Add(PadBetween("Desconto:", $"- R$ {order.DiscountAmount:N2}"));
+            lines.Add(PadBetween($"{order.DiscountDescription ?? "Desconto"}:", $"- R$ {order.DiscountAmount:N2}"));
 
         if (order.FixedFeeAmount > 0)
             lines.Add(PadBetween("Taxa Operacional:", $"+ R$ {order.FixedFeeAmount:N2}"));
